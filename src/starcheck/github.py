@@ -106,6 +106,10 @@ def post(query: str, variables: dict, tok: str) -> dict:
         raise GitHubError(f"GitHub API error {e.code}") from None
     except urllib.error.URLError as e:
         raise GitHubError(f"Can't reach GitHub: {e.reason}") from None
+    except OSError as e:  # timeouts and dropped connections while reading the response aren't URLErrors
+        raise GitHubError(f"Lost the connection to GitHub: {e}") from None
+    except ValueError:  # a captive portal or proxy page instead of JSON
+        raise GitHubError("GitHub sent back something that isn't JSON. Check your connection and try again.") from None
     if data.get("errors"):
         raise GitHubError(data["errors"][0].get("message", "GitHub API error"))
     return data["data"]
