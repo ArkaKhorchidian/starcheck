@@ -87,10 +87,16 @@ def token() -> str:
 
 
 def parse_repo(arg: str) -> tuple[str, str]:
-    m = re.search(r"(?:github\.com[/:])?([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", arg.strip())
+    text = arg.strip()
+    if re.search(r"github\.com[/:]", text):
+        # a URL: the repo is the first two parts of the path, whatever follows (/tree/main, #readme, ?tab=...)
+        m = re.search(r"github\.com[/:]+([\w.-]+)/([\w.-]+)", text)
+    else:
+        m = re.fullmatch(r"([\w.-]+)/([\w.-]+?)/?", text)
     if not m:
         raise GitHubError(f"'{arg}' isn't a repo. Use owner/name or a GitHub URL.")
-    return m.group(1), m.group(2)
+    name = m.group(2)
+    return m.group(1), name[:-4] if name.endswith(".git") else name
 
 
 def post(query: str, variables: dict, tok: str) -> dict:
