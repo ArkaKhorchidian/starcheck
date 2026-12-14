@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import random
@@ -127,6 +128,28 @@ def test_fetch_big_repo_samples_both_ends():
     _, got = github.fetch("acme", "rocket", limit=400, tok="t", post=post)
     assert [c["dir"] for c in calls] == ["ASC", "ASC", "DESC", "DESC"]
     assert got[0].login == "dev1" and got[-1].login == "dev999" and len(got) == 399
+
+
+class _NotJSON(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+
+@pytest.mark.parametrize("failure", [TimeoutError("The read operation timed out"),
+                                     ConnectionResetError(104, "Connection reset by peer"),
+                                     http.client.RemoteDisconnected("Remote end closed connection"),
+                                     _NotJSON(b"<html>502 Bad Gateway</html>")])
+def test_post_turns_network_failures_into_clean_errors(monkeypatch, failure):
+    def urlopen(*a, **k):
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+    monkeypatch.setattr(github.urllib.request, "urlopen", urlopen)
+    with pytest.raises(GitHubError):
+        github.post("query", {}, "t")
 
 
 def test_fetch_needs_a_token(monkeypatch):
