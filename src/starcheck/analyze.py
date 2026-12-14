@@ -54,8 +54,12 @@ class Result:
         return round(self.share * self.repo.stars)
 
     @property
+    def too_few(self) -> bool:
+        return len(self.stars) < 30
+
+    @property
     def verdict(self) -> tuple[str, str]:
-        if len(self.stars) < 30:
+        if self.too_few:
             return "Too few stars to tell", "dim"
         if self.share >= 0.2:
             return "Lots of these stars look fake", "bold #ff5f5f"
@@ -64,6 +68,9 @@ class Result:
         return "Stars look organic", "bold #87d787"
 
     def share_line(self) -> str:
+        if self.too_few:  # same call as the verdict: don't claim real or fake from a handful of stars
+            return (f"{self.repo.name} has too few stars to tell whether they're real. Check any repo before you "
+                    "trust its stars: uvx starcheck owner/repo")
         if self.share >= 0.05:
             return (f"{self.share:.0%} of {self.repo.name}'s stars look fake (about {self.estimate:,} of "
                     f"{self.repo.stars:,}). Check any repo: uvx starcheck owner/repo")

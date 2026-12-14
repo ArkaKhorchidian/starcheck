@@ -62,6 +62,14 @@ def test_empty_account_alone_is_not_suspicious():
     assert r.empty == 100 and r.suspicious == []
 
 
+def test_share_line_agrees_with_too_few_stars():
+    few_fakes = organic(18) + [fake(i, T0 + timedelta(days=60), T0 + timedelta(days=55)) for i in range(2)]
+    for r in (analyze.analyze(repo(20), few_fakes), analyze.analyze(repo(5), organic(5))):
+        assert r.verdict[0] == "Too few stars to tell"
+        line = r.share_line()
+        assert "too few stars" in line and "look fake" not in line and "look real" not in line
+
+
 def test_launch_day_burst_of_real_people_is_fine():
     stars = organic(200) + [real(1000 + i, T0 + timedelta(days=30, minutes=i)) for i in range(300)]
     r = analyze.analyze(repo(500), sorted(stars, key=lambda s: s.starred_at))
