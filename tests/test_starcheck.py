@@ -82,6 +82,22 @@ def test_parse_repo():
         github.parse_repo("rocket")
 
 
+@pytest.mark.parametrize("url", ["https://github.com/acme/rocket/tree/main/src",
+                                 "https://github.com/acme/rocket#readme",
+                                 "https://github.com/acme/rocket?tab=readme-ov-file",
+                                 "github.com/acme/rocket/issues/12",
+                                 "https://github.com/acme/rocket.git/",
+                                 "https://github.com/acme/rocket/stargazers"])
+def test_parse_repo_from_browser_urls(url):
+    assert github.parse_repo(url) == ("acme", "rocket")
+
+
+@pytest.mark.parametrize("bad", ["https://github.com/acme", "github.com/", "acme/rocket/extra"])
+def test_parse_repo_rejects_non_repos(bad):
+    with pytest.raises(GitHubError):
+        github.parse_repo(bad)
+
+
 def edge(s: Star | None, at: datetime) -> dict:
     if s is None:
         return {"starredAt": at.isoformat(), "node": None}
